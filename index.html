@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Signature Tool - Free & Open Source</title>
+  <meta name="description"
+    content="Free client-side PDF signature tool. Add your signature to PDFs directly in your browser - no upload, no server, 100% private." />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    #controls {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #555;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+      border: 2px dashed #667eea;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    input[type="file"]:hover {
+      background: #f8f9ff;
+    }
+
+    input[type="text"],
+    input[type="date"] {
+      padding: 9px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    #hint {
+      background: #fff9e6;
+      border: 1px solid #ffe58f;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #7c5800;
+      width: 100%;
+      max-width: 900px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    #canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      background: #fff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    #pdf-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    #stamp-preview {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      background: rgba(235, 245, 255, 0.95);
+      border: 2px solid #2563eb;
+      border-radius: 5px;
+      padding: 5px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      animation: fadeIn 0.2s;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #stamp-preview .sig-name {
+      font-weight: bold;
+      color: #1a2e80;
+    }
+
+    #stamp-preview .sig-date {
+      color: #666;
+      margin-left: 8px;
+      font-size: 12px;
+    }
+
+    #stamp-preview .sig-line {
+      display: block;
+      height: 2px;
+      background: #2563eb;
+      border-radius: 1px;
+      margin-bottom: 4px;
+    }
+
+    #page-nav {
+      display: none;
+      gap: 12px;
+      margin-top: 12px;
+      align-items: center;
+      font-size: 14px;
+      color: white;
+    }
+
+    #page-nav button {
+      padding: 6px 16px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    #page-nav button:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    #page-nav button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    #btn-download {
+      padding: 12px 32px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+      transition: transform 0.1s, box-shadow 0.2s;
+    }
+
+    #btn-download:hover {
+      background: #15803d;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
+    }
+
+    #btn-clear {
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      border: 2px solid white;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+      transition: background 0.2s;
+    }
+
+    #btn-clear:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      color: white;
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .footer a {
+      color: white;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 640px) {
+      .header h1 {
+        font-size: 22px;
+      }
+
+      #controls {
+        padding: 16px;
+        gap: 12px;
+      }
+
+      label {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <h1>📄 PDF Signature Tool</h1>
+    <p>Sign PDFs directly in your browser - Private, free, and open source</p>
+  </div>
+
+  <div id="controls">
+    <label>
+      📁 Load PDF
+      <input type="file" id="file-input" accept="application/pdf" />
+    </label>
+    <label>
+      ✍️ Your Name
+      <input type="text" id="input-name" placeholder="e.g. N. Slimani" />
+    </label>
+    <label>
+      📅 Date
+      <input type="date" id="input-date" />
+    </label>
+  </div>
+
+  <div id="hint">
+    📄 Load a PDF, fill in your name and date, then <strong>click on the page</strong> to place the signature.
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="pdf-canvas"></canvas>
+    <div id="stamp-preview">
+      <span class="sig-line"></span>
+      <span class="sig-name" id="prev-name">Name</span>
+      <span class="sig-date" id="prev-date">Date</span>
+    </div>
+  </div>
+
+  <div id="page-nav">
+    <button id="btn-prev">◀ Prev</button>
+    <span id="page-info">Page 1 / 1</span>
+    <button id="btn-next">Next ▶</button>
+  </div>
+
+  <div class="action-row">
+    <button id="btn-download">⬇ Download Signed PDF</button>
+    <button id="btn-clear">✖ Clear</button>
+  </div>
+
+  <div class="footer">
+    <p>🔒 100% client-side - Your PDF never leaves your device</p>
+    <p>Made with ❤️ | <a href="https://github.com/slimaninino/pdf-signature-tool" target="_blank">View on GitHub</a></p>
+  </div>
+
+  <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+    const fileInput = document.getElementById('file-input');
+    const inputName = document.getElementById('input-name');
+    const inputDate = document.getElementById('input-date');
+    const canvas = document.getElementById('pdf-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('canvas-wrap');
+    const stampPreview = document.getElementById('stamp-preview');
+    const prevName = document.getElementById('prev-name');
+    const prevDate = document.getElementById('prev-date');
+    const pageNav = document.getElementById('page-nav');
+    const pageInfo = document.getElementById('page-info');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnDownload = document.getElementById('btn-download');
+    const btnClear = document.getElementById('btn-clear');
+    const hint = document.getElementById('hint');
+
+    inputDate.value = new Date().toISOString().split('T')[0];
+
+    let pdfJsDoc = null;
+    let pdfBytes = null;
+    let currentPage = 1;
+    let totalPages = 1;
+    let viewport = null;
+    let placement = null;
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buffer = await file.arrayBuffer();
+      pdfBytes = buffer.slice(0);
+      pdfJsDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+      totalPages = pdfJsDoc.numPages;
+      currentPage = 1;
+      placement = null;
+      stampPreview.style.display = 'none';
+      btnDownload.style.display = 'none';
+      btnClear.style.display = 'none';
+      hint.textContent = '👆 Click anywhere on the PDF to place your signature.';
+      pageNav.style.display = totalPages > 1 ? 'flex' : 'none';
+      await renderPage(currentPage);
+    });
+
+    async function renderPage(num) {
+      const page = await pdfJsDoc.getPage(num);
+      const containerW = wrap.clientWidth || 900;
+      const baseVP = page.getViewport({ scale: 1 });
+      const scale = containerW / baseVP.width;
+      viewport = page.getViewport({ scale });
+
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      pageInfo.textContent = `Page ${num} / ${totalPages}`;
+      btnPrev.disabled = num === 1;
+      btnNext.disabled = num === totalPages;
+
+      if (placement && placement.page === num) {
+        positionPreview(placement.canvasX, placement.canvasY);
+      } else {
+        stampPreview.style.display = 'none';
+      }
+    }
+
+    function refreshPreviewText() {
+      prevName.textContent = inputName.value.trim() || 'Your Name';
+      prevDate.textContent = inputDate.value || new Date().toISOString().split('T')[0];
+    }
+    inputName.addEventListener('input', refreshPreviewText);
+    inputDate.addEventListener('input', refreshPreviewText);
+    refreshPreviewText();
+
+    function positionPreview(canvasX, canvasY) {
+      const scaleDown = canvas.offsetWidth / canvas.width;
+      const dispX = canvasX * scaleDown;
+      const dispY = canvasY * scaleDown;
+
+      stampPreview.style.display = 'block';
+      stampPreview.style.left = `${dispX}px`;
+      stampPreview.style.top = `${dispY}px`;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (!pdfJsDoc) return;
+      refreshPreviewText();
+
+      const rect = canvas.getBoundingClientRect();
+      const cssX = e.clientX - rect.left;
+      const cssY = e.clientY - rect.top;
+
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const canvasX = cssX * scaleX;
+      const canvasY = cssY * scaleY;
+
+      const pdfX = canvasX / viewport.scale;
+      const pdfY = (viewport.height - canvasY) / viewport.scale;
+
+      placement = { pdfX, pdfY, canvasX, canvasY, page: currentPage };
+      positionPreview(canvasX, canvasY);
+
+      hint.textContent = '✅ Signature placed. Click again to reposition, or download.';
+      btnDownload.style.display = 'inline-block';
+      btnClear.style.display = 'inline-block';
+    });
+
+    btnClear.addEventListener('click', () => {
+      placement = null;
+      stampPreview.style.display = 'none';
+      btnDownload.style.display = 'none';
+      btnClear.style.display = 'none';
+      hint.textContent = '👆 Click anywhere on the PDF to place your signature.';
+    });
+
+    btnPrev.addEventListener('click', async () => {
+      if (currentPage > 1) { currentPage--; await renderPage(currentPage); }
+    });
+    btnNext.addEventListener('click', async () => {
+      if (currentPage < totalPages) { currentPage++; await renderPage(currentPage); }
+    });
+
+    btnDownload.addEventListener('click', async () => {
+      if (!pdfBytes || !placement) return;
+
+      const name = inputName.value.trim() || 'Signature';
+      const date = inputDate.value || new Date().toISOString().split('T')[0];
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+
+      const doc = await PDFDocument.load(pdfBytes);
+      const page = doc.getPage(placement.page - 1);
+      const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
+      const normFont = await doc.embedFont(StandardFonts.Helvetica);
+
+      const fontSize = 12;
+      const x = placement.pdfX;
+      const y = placement.pdfY;
+      const nameW = boldFont.widthOfTextAtSize(name, fontSize);
+      const dateW = normFont.widthOfTextAtSize('  ' + date, fontSize - 1);
+      const totalW = nameW + dateW + 12;
+      const boxH = fontSize + 10;
+      const pad = 5;
+
+      page.drawRectangle({
+        x: x - pad,
+        y: y - pad,
+        width: totalW + pad,
+        height: boxH,
+        color: rgb(0.93, 0.97, 1.0),
+        borderColor: rgb(0.15, 0.38, 0.87),
+        borderWidth: 1,
+        opacity: 0.95
+      });
+
+      page.drawLine({
+        start: { x: x - pad, y: y + boxH - pad },
+        end: { x: x + totalW, y: y + boxH - pad },
+        thickness: 1.5,
+        color: rgb(0.15, 0.38, 0.87)
+      });
+
+      page.drawText(name, {
+        x,
+        y: y + 1,
+        size: fontSize,
+        font: boldFont,
+        color: rgb(0.05, 0.15, 0.65)
+      });
+
+      page.drawText('  ' + date, {
+        x: x + nameW,
+        y: y + 2,
+        size: fontSize - 1,
+        font: normFont,
+        color: rgb(0.4, 0.4, 0.4)
+      });
+
+      const outBytes = await doc.save();
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'signed-document.pdf';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    window.addEventListener('resize', () => {
+      if (pdfJsDoc) renderPage(currentPage);
+    });
+  </script>
+</body>
+
+</html>

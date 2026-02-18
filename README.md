@@ -21,7 +21,7 @@ Try it now: **[https://noahswitch.github.io/pdf-signature-tool](https://noahswit
 
 ## 📸 Screenshots
 
-![PDF Signature Tool Screenshot](assets/screenshot.png)
+![PDF Signature Tool Screenshot](screenshot.png)
 
 ## 🎯 How to Use
 
@@ -53,4 +53,5 @@ python3 -m http.server 8080
 
 # Or with Node.js
 npx serve .
+
 
